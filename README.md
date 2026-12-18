@@ -1,86 +1,85 @@
-# 🎬 Cinefilo - Gerenciador de Produções
+# 🎬 Cinefilo — as minhas produções
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg?logo=nodedotjs)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-4.x-black.svg?logo=express)](https://expressjs.com/)
 
-## Descrição
+Gestor pessoal de filmes e séries: adicionar, editar, excluir e filtrar
+produções, com busca automática de dados no
+[TMDB](https://www.themoviedb.org/) quando a API está ligada e com chave.
 
-Cinefilo é uma aplicação web para gerenciar suas produções cinematográficas favoritas. Com recursos de adicionar, editar, listar, buscar e excluir produções, esta aplicação oferece uma experiência simples e intuitiva.
+## Dois modos (declarados na página)
 
-## Funcionalidades
+1. **API ligada** (local ou VM): a lista fica guardada no servidor
+   (`productions.json`) e a busca TMDB funciona se `TMDB_API_KEY`
+   estiver definida no servidor.
+2. **Publicado estático** (Vercel, plano gratuito): sem servidor, a lista
+   fica guardada **só no dispositivo** (`localStorage`), semeada na
+   primeira visita com a lista do repositório. A busca TMDB fica
+   indisponível neste modo — a página diz isso em vez de inventar
+   resultados. A chave TMDB nunca vai para o navegador.
 
-- Adicionar filmes e séries com validação de campos
-- Busca automática de dados via API do TMDB
-- Edição de produções existentes
-- Exclusão com confirmação
-- Filtros por tipo (filme/série), avaliação e texto livre
-- Interface responsiva com Bootstrap
+Sem chave configurada, a busca responde **503** com mensagem clara.
+Nada fictício: sem TMDB, preenches os campos manualmente.
 
-## Tecnologias Utilizadas
+## Como correr (API + web)
 
-- **Frontend:** HTML5, CSS3, JavaScript, Bootstrap 5
-- **Backend:** Node.js, Express
-- **API Externa:** [The Movie Database (TMDB)](https://www.themoviedb.org/)
-- **Armazenamento:** Arquivo JSON local
-
-## Como Executar
-
-1. Clone o repositório
-2. Instale as dependências:
-   ```bash
-   npm install
-   ```
-3. (Opcional) Configure a chave da API do TMDB para busca automática:
-   ```bash
-   export TMDB_API_KEY=sua_chave_aqui
-   ```
-4. Inicie o servidor:
-   ```bash
-   npm start
-   ```
-5. Acesse no navegador: `http://localhost:3000`
-
-## Estrutura do Projeto
-
+```bash
+npm install
+TMDB_API_KEY=a_tua_chave npm start   # chave opcional, só para a busca
+# http://localhost:3000
 ```
-Cinefilo/
-├── public/
-│   ├── index.html          # Página principal (adicionar produções)
-│   ├── lista-producoes.html # Lista e filtros de produções
-│   └── app.js              # Lógica do frontend
-├── server.js               # Servidor Express e rotas da API
-├── productions.json         # Armazenamento de dados
-├── package.json
-└── .gitignore
+
+Variáveis (ver `.env.example`): `TMDB_API_KEY`, `PORT`, `CORS_ORIGIN`
+(vazio = CORS fechado, só mesma origem).
+
+## Publicar como web + PWA (Vercel)
+
+O `vercel.json` já trata do build gratuito: gera os ícones PWA por
+código (`scripts/generate-icons.py`) e copia a semente
+`productions.json` para `public/`. Output: `public/`.
+No iPhone: Safari → Partilhar → Adicionar ao ecrã principal.
+
+## Testes
+
+```bash
+npm test   # node:test — validação, CRUD, busca com/sem chave, erros
 ```
 
 ## API
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
+| GET | `/api/health` | Estado e se o TMDB está configurado |
 | GET | `/api/productions` | Lista todas as produções |
-| POST | `/api/productions` | Adiciona uma nova produção |
-| PUT | `/api/productions/:id` | Atualiza uma produção |
-| DELETE | `/api/productions/:id` | Remove uma produção |
-| GET | `/api/search-media?query=` | Busca mídia no TMDB |
+| POST | `/api/productions` | Adiciona (validação completa) |
+| PUT | `/api/productions/:id` | Atualiza |
+| DELETE | `/api/productions/:id` | Remove |
+| GET | `/api/search-media?query=` | Busca no TMDB (503 sem chave) |
 
-## 👤 Autor
+## Estrutura
 
-**Wellison Oliveira** ([@mannowell](https://github.com/mannowell))
+```
+Cinefilo/
+├── lib/app.js                  # API Express testável (createApp)
+├── server.js                   # Arranque do servidor
+├── productions.json            # Lista guardada / semente do modo estático
+├── public/
+│   ├── index.html              # Página única (formulário + lista)
+│   ├── js/app.js               # Frontend (modo API ou local)
+│   ├── style.css
+│   ├── manifest.webmanifest    # PWA
+│   └── sw.js                   # Service worker (só app shell)
+├── scripts/generate-icons.py   # Ícones PWA por código
+└── tests/api.test.js
+```
 
-Desenvolvido com ❤️ por Wellison Oliveira © 2024
+## Limites honestos
 
-## 📄 Licença
+- Armazenamento em ficheiro JSON: uso pessoal, sem concorrência nem
+  autenticação. Não expor a API publicamente sem proteção.
+- A busca TMDB depende de chave própria e dos limites da API deles.
 
-Este projeto está licenciado sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+## Autor e licença
 
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Siga os passos abaixo:
-
-1. Faça um fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
-3. Commit suas mudanças (`git commit -m 'Adiciona nova feature'`)
-4. Push para a branch (`git push origin feature/MinhaFeature`)
-5. Abra um Pull Request
+**Wellison Oliveira** ([@mannowell](https://github.com/mannowell)) ·
+Licença [MIT](LICENSE).
