@@ -7,6 +7,11 @@ Gestor pessoal de filmes e séries: adicionar, editar, excluir e filtrar
 produções, com busca automática de dados no
 [TMDB](https://www.themoviedb.org/) quando a API está ligada e com chave.
 
+## Publicação
+
+- **Oficial (Vercel, app completo com API):** https://cinefilo-gules.vercel.app/
+- **Demo estática (GitHub Pages, modo local, sem API):** https://mannowell.github.io/Cinefilo/
+
 ## Dois modos (declarados na página)
 
 1. **API ligada** (local ou VM): a lista fica guardada no servidor
@@ -14,72 +19,65 @@ produções, com busca automática de dados no
    estiver definida no servidor.
 2. **Publicado estático** (Vercel, plano gratuito): sem servidor, a lista
    fica guardada **só no dispositivo** (`localStorage`), semeada na
-   primeira visita com a lista do repositório. A busca TMDB fica
-   indisponível neste modo — a página diz isso em vez de inventar
-   resultados. A chave TMDB nunca vai para o navegador.
+   primeira visita com os dados atuais. Exportar/importar JSON na página
+   para levar a lista entre dispositivos. A busca TMDB fica desligada
+   neste modo (a chave nunca vai para o browser).
 
-Sem chave configurada, a busca responde **503** com mensagem clara.
-Nada fictício: sem TMDB, preenches os campos manualmente.
+A página deteta o modo sozinha (`GET /api/health`) e mostra-o no topo.
 
-## Como correr (API + web)
+## Correr localmente
 
 ```bash
 npm install
-TMDB_API_KEY=a_tua_chave npm start   # chave opcional, só para a busca
-# http://localhost:3000
+npm start          # http://localhost:3000
+npm test           # testes (node --test)
 ```
 
-Variáveis (ver `.env.example`): `TMDB_API_KEY`, `PORT`, `CORS_ORIGIN`
-(vazio = CORS fechado, só mesma origem).
+Variáveis de ambiente (opcionais):
+
+| Variável | Para quê |
+|---|---|
+| `PORT` | porta do servidor (predefinição 3000) |
+| `TMDB_API_KEY` | ativa a busca TMDB no servidor |
+| `DATA_FILE` | caminho do JSON de dados (predefinição `productions.json`) |
+
+Sem `TMDB_API_KEY`, a busca responde 503 e a página cai para o modo
+local — nada parte.
 
 ## Publicar como web + PWA (Vercel)
 
-O `vercel.json` já trata do build gratuito: gera os ícones PWA por
-código (`scripts/generate-icons.py`) e copia a semente
-`productions.json` para `public/`. Output: `public/`.
-No iPhone: Safari → Partilhar → Adicionar ao ecrã principal.
+O endereço oficial é o deploy na Vercel: https://cinefilo-gules.vercel.app/
+(app completo, com API). O GitHub Pages
+(https://mannowell.github.io/Cinefilo/) é apenas uma demo estática em
+modo local, sem API.
 
-## Testes
-
-```bash
-npm test   # node:test — validação, CRUD, busca com/sem chave, erros
-```
+O repositório está pronto para a Vercel: `vercel.json` publica a pasta
+`public/` como site estático e `public/manifest.json` + `public/sw.js`
+tornam-no instalável como app (PWA) no telemóvel e no computador.
+Basta importar o repositório na Vercel — sem build, sem variáveis.
 
 ## API
 
 | Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/api/health` | Estado e se o TMDB está configurado |
-| GET | `/api/productions` | Lista todas as produções |
-| POST | `/api/productions` | Adiciona (validação completa) |
-| PUT | `/api/productions/:id` | Atualiza |
-| DELETE | `/api/productions/:id` | Remove |
-| GET | `/api/search-media?query=` | Busca no TMDB (503 sem chave) |
+|---|---|---|
+| GET | `/api/health` | `{ok, tmdb}` — modo e TMDB |
+| GET | `/api/productions` | lista completa |
+| POST | `/api/productions` | cria (valida título e tipo) |
+| PUT | `/api/productions/:id` | atualiza |
+| DELETE | `/api/productions/:id` | exclui |
+| GET | `/api/tmdb/search?title=&type=` | busca TMDB (503 sem chave) |
 
 ## Estrutura
 
 ```
-Cinefilo/
-├── lib/app.js                  # API Express testável (createApp)
-├── server.js                   # Arranque do servidor
-├── productions.json            # Lista guardada / semente do modo estático
-├── public/
-│   ├── index.html              # Página única (formulário + lista)
-│   ├── js/app.js               # Frontend (modo API ou local)
-│   ├── style.css
-│   ├── manifest.webmanifest    # PWA
-│   └── sw.js                   # Service worker (só app shell)
-├── scripts/generate-icons.py   # Ícones PWA por código
-└── tests/api.test.js
+public/          página, estilos, script, PWA (manifest + sw)
+src/app.js       API Express (sem listen; testável)
+src/server.js    arranca o servidor
+src/store.js     leitura/escrita atómica do JSON
+tests/           testes da API e da lógica da página
+productions.json dados atuais (semente do modo local)
 ```
 
-## Limites honestos
+## Licença
 
-- Armazenamento em ficheiro JSON: uso pessoal, sem concorrência nem
-  autenticação. Não expor a API publicamente sem proteção.
-- A busca TMDB depende de chave própria e dos limites da API deles.
-
-## Autor e licença
-
-**Wellison Oliveira** ([@mannowell](https://github.com/mannowell)) ·
-Licença [MIT](LICENSE).
+MIT — ver [LICENSE](LICENSE).
